@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
@@ -47,7 +47,7 @@ class UnderwritingService:
         snapshot = ApplicationSnapshot.from_orm_application(application)
 
         run.status = "running"
-        run.started_at = datetime.utcnow()
+        run.started_at = datetime.now(UTC)
         run.error = None
         self.underwriting.clear_results(run)
         self.db.commit()
@@ -59,12 +59,12 @@ class UnderwritingService:
             )
             self._persist_evaluations(run.id, evaluations)
             run.status = "completed"
-            run.completed_at = datetime.utcnow()
+            run.completed_at = datetime.now(UTC)
             self.db.commit()
         except Exception as exc:
             run.status = "failed"
             run.error = str(exc)
-            run.completed_at = datetime.utcnow()
+            run.completed_at = datetime.now(UTC)
             self.db.commit()
             raise
 

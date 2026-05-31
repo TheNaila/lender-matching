@@ -145,3 +145,59 @@ def test_conditional_rule_is_not_applicable_when_condition_does_not_match():
     assert result.eligible is True
     assert result.criteria[0].outcome == "not_applicable"
     assert result.fit_score == 100
+
+
+def test_lender_level_required_failure_blocks_even_when_program_passes():
+    lender = LenderPolicyDefinition(
+        id="lender-1",
+        name="Test Lender",
+        criteria=[
+            CriterionDefinition(
+                key="blocked_state",
+                description="State is blocked",
+                rule_json={"type": "not_in_set", "field": "business.state", "values": ["TX"]},
+            )
+        ],
+        programs=[
+            ProgramDefinition(
+                id="program-a",
+                name="A Tier",
+                criteria=[
+                    CriterionDefinition(
+                        key="always_passes",
+                        description="Always passes",
+                        rule_json={"type": "min_value", "field": "loan_request.amount", "min": 1},
+                    )
+                ],
+            )
+        ],
+    )
+
+    result = PolicyEngine().evaluate_lender(make_application(), lender)
+
+    assert result.eligible is False
+    assert "blocked_state" in result.summary
+
+
+def test_program_amount_and_term_limits_are_enforced():
+    lender = LenderPolicyDefinition(
+        id="lender-1",
+        name="Amount Lender",
+        programs=[
+            ProgramDefinition(
+                id="program-a",
+                name="Small Ticket",
+                min_amount=25000,
+                max_amount=75000,
+                max_term_months=48,
+                criteria=[],
+            )
+        ],
+    )
+
+    result = PolicyEngine().evaluate_lender(make_application(), lender)
+
+    assert result.eligible is False
+    keys = {criterion.key for criterion in result.criteria}
+    assert "small_ticket_amount_range" in keys
+    assert "small_ticket_max_term" in keys
