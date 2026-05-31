@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -120,10 +122,10 @@ class LenderRepository:
         for program_payload in payload.programs:
             program_data = program_payload.model_dump(exclude={"criteria"})
             program = models.LenderProgram(**program_data)
-            program.criteria = [
-                models.PolicyCriterion(**criterion.model_dump())
-                for criterion in program_payload.criteria
-            ]
+            for criterion_payload in program_payload.criteria:
+                criterion = models.PolicyCriterion(**criterion_payload.model_dump())
+                criterion.lender = lender
+                program.criteria.append(criterion)
             lender.programs.append(program)
         self.db.add(lender)
         self.db.commit()
@@ -144,10 +146,10 @@ class LenderRepository:
         for program_payload in payload.programs:
             program_data = program_payload.model_dump(exclude={"criteria"})
             program = models.LenderProgram(**program_data)
-            program.criteria = [
-                models.PolicyCriterion(**criterion.model_dump())
-                for criterion in program_payload.criteria
-            ]
+            for criterion_payload in program_payload.criteria:
+                criterion = models.PolicyCriterion(**criterion_payload.model_dump())
+                criterion.lender = lender
+                program.criteria.append(criterion)
             lender.programs.append(program)
         self.db.commit()
         self.db.refresh(lender)
